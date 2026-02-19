@@ -1,0 +1,63 @@
+# General Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+share/python-wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+
+# Virtual Environment
+.venv/
+venv/
+ENV/
+env/
+
+# IDEs
+.vscode/
+.idea/
+.DS_Store
+
+# Logs and Debugging
+*.log
+job_logs/
+logs/
+MUJOCO_LOG.TXT
+
+# Project Specific Data & Models
+data/
+dyn_model/
+checkpoints/
+*.pth
+*.pt
+*.ckpt
+*.pkl
+*.h5
+*.hdf5
+outputs/
+wandb/
+
+# Build artifacts for specific libraries found
+mujoco_py/
+pytorch3d/
+pytorch3d_source/
+openai_clip_tokenizer/
+
+# Temporary or large folders
+simulations_videos/
+media/

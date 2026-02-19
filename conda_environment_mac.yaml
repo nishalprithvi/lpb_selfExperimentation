@@ -1,0 +1,57 @@
+name: lpb-mac
+channels:
+  - pytorch
+  - conda-forge
+dependencies:
+  - python=3.9
+  - pip=24.0
+  - numpy=1.23.3
+  - numba
+  - scipy
+  - cffi
+  - ipykernel
+  - matplotlib
+  - zarr
+  - numcodecs
+  - h5py
+  - hydra-core=1.2.0
+  - einops
+  - tqdm
+  - dill
+  - scikit-video
+  - scikit-image
+  - gym=0.21.0
+  - pymunk
+  - wandb
+  - threadpoolctl
+  - shapely
+  - cython
+  - imageio
+  - imageio-ffmpeg
+  - termcolor
+  - tensorboard
+  - tensorboardx
+  - psutil
+  - click
+  - boto3
+  - accelerate
+  - datasets
+  - diffusers
+  - av
+  - cmake
+  - ffmpeg
+  - pip:
+      - torch
+      - torchvision
+      - torchaudio
+      - ray[default,tune]
+      - pygame
+      # - robosuite
+      # - robomimic
+      - pytorchvideo
+      # - dm-control
+      # Critical: Libero requires mujoco. On Mac M-series, the old 'mujoco-py' is often broken.
+      # We will attempt to install the newer bindings and hope the Libero version compatibility works.
+      # If this fails, strict 'mujoco-py' installation with Rosetta is required.
+      # - mujoco
+      # - libero

@@ -284,6 +284,25 @@ def _convert_robomimic_to_replay(store, shape_meta, dataset_path, abs_action, ro
     if max_inflight_tasks is None:
         max_inflight_tasks = n_workers * 5
 
+    # Check if input is zarr
+    if dataset_path.endswith('.zarr') or os.path.isdir(dataset_path):
+        print(f"Loading data from Zarr store: {dataset_path}")
+        try:
+            src_root = zarr.open(dataset_path, 'r')
+            # If the zarr store is already in ReplayBuffer format (has 'data' and 'meta'), copy it
+            if 'data' in src_root and 'meta' in src_root:
+                root = zarr.group(store)
+                zarr.copy_all(src_root, root)
+                replay_buffer = ReplayBuffer(root)
+                return replay_buffer
+            else:
+                 # It might be robomimic-format in Zarr (unlikely standard, but possible if converted)
+                 # If we assume it's ReplayBuffer compatible, the above copy works.
+                 # If not, we might need manual conversion, but for now assuming compatible if zarr.
+                 pass
+        except Exception as e:
+            print(f"Failed to load as Zarr: {e}")
+
     # parse shape_meta
     rgb_keys = list()
     lowdim_keys = list()

@@ -7,6 +7,7 @@ import collections
 import pathlib
 import tqdm
 import h5py
+import zarr
 import math
 import wandb.sdk.data_types.video as wv
 
@@ -97,6 +98,21 @@ class SequentialRobomimicImageRunner(BaseImageRunner):
             tqdm_interval_sec=5.0,
             n_envs=None,
         ):
+        if n_envs is None:
+            n_envs = n_train + n_test
+            
+        # FORCE FIX: Intercept cluster paths and redirect to local expert data
+        if dataset_path.startswith('/store') or not os.path.exists(os.path.expanduser(dataset_path)):
+            potential_path = "data/transport/data/expert_demonstration/transport_ph_demo_v141_20_perc.hdf5"
+            if os.path.exists(potential_path):
+                print(f"Redirecting SequentialRunner dataset path from {dataset_path} -> {potential_path}")
+                dataset_path = potential_path
+            elif os.path.exists(potential_path + ".zarr"):
+                print(f"Redirecting SequentialRunner dataset path from {dataset_path} -> {potential_path}.zarr")
+                dataset_path = potential_path + ".zarr"
+            else:
+                print(f"Warning: Could not find fallback path {potential_path} or .zarr")
+
         super().__init__(output_dir)
         if 'square' in dataset_path:
             max_steps = 600
@@ -123,7 +139,14 @@ class SequentialRobomimicImageRunner(BaseImageRunner):
         self.env_configs = []  # each item is dict with keys: mode, init_state_or_seed, enable_render
 
         # Read from dataset for train
-        with h5py.File(dataset_path, 'r') as f:
+        if dataset_path.endswith('.zarr') or os.path.isdir(dataset_path):
+             f = zarr.open(dataset_path, 'r')
+             is_zarr = True
+        else:
+             f = h5py.File(dataset_path, 'r')
+             is_zarr = False
+             
+        try:
             for i in range(n_train):
                 train_idx = train_start_idx + i
                 init_state = f[f'data/demo_{train_idx}/states'][0]
@@ -135,6 +158,9 @@ class SequentialRobomimicImageRunner(BaseImageRunner):
                     'seed': None,
                     'enable_render': enable_render
                 })
+        finally:
+             if not is_zarr:
+                 f.close()
 
         # Add test config
         for i in range(n_test):

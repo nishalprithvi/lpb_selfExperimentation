@@ -6,6 +6,7 @@ import collections
 import pathlib
 import tqdm
 import h5py
+import zarr
 import math
 import dill
 import wandb.sdk.data_types.video as wv
@@ -65,6 +66,17 @@ class RobomimicImageRunner(BaseImageRunner):
             tqdm_interval_sec=5.0,
             n_envs=None
         ):
+        # FORCE FIX: Intercept cluster paths and redirect to local expert data
+        if dataset_path.startswith('/store') or not os.path.exists(os.path.expanduser(dataset_path)):
+            potential_path = "data/transport/data/expert_demonstration/transport_ph_demo_v141_20_perc.hdf5"
+            if os.path.exists(potential_path):
+                print(f"Redirecting runner dataset path from {dataset_path} -> {potential_path}")
+                dataset_path = potential_path
+            elif os.path.exists(potential_path + ".zarr"):
+                print(f"Redirecting runner dataset path from {dataset_path} -> {potential_path}.zarr")
+                dataset_path = potential_path + ".zarr"
+            else:
+                print(f"Warning: Could not find fallback path {potential_path} or .zarr")
         super().__init__(output_dir)
 
         if n_envs is None:
@@ -159,7 +171,14 @@ class RobomimicImageRunner(BaseImageRunner):
         env_init_fn_dills = list()
 
         # train
-        with h5py.File(dataset_path, 'r') as f:
+        if dataset_path.endswith('.zarr') or os.path.isdir(dataset_path):
+             f = zarr.open(dataset_path, 'r')
+             is_zarr = True
+        else:
+             f = h5py.File(dataset_path, 'r')
+             is_zarr = False
+
+        try:
             for i in range(n_train):
                 train_idx = train_start_idx + i
                 enable_render = i < n_train_vis
@@ -186,6 +205,9 @@ class RobomimicImageRunner(BaseImageRunner):
                 env_seeds.append(train_idx)
                 env_prefixs.append('train/')
                 env_init_fn_dills.append(dill.dumps(init_fn))
+        finally:
+             if not is_zarr:
+                 f.close()
         
         # test
         for i in range(n_test):

@@ -38,7 +38,18 @@ class TinyTransformerTextEncoder(nn.Module):
     
 def get_text_model(task_name, language_emb_model):
     if language_emb_model == "clip":
-        tokenizer = AutoTokenizer.from_pretrained("openai/clip-vit-base-patch32", use_fast=False)
+        # Try to load from local folder first to avoid internet connection issues
+        import os
+        local_path = os.path.join(os.getcwd(), "openai_clip_tokenizer")
+        if os.path.exists(local_path):
+            print(f"Loading CLIP tokenizer from local path: {local_path}")
+            # Use use_fast=False because the installed transformers (4.21.1) is too old 
+            # to parse the new tokenizer.json format.
+            # This requires vocab.json and merges.txt to be present in the folder.
+            tokenizer = AutoTokenizer.from_pretrained(local_path, use_fast=False)
+        else:
+            # Fallback to downloading (requires internet)
+            tokenizer = AutoTokenizer.from_pretrained("openai/clip-vit-base-patch32", use_fast=False)
         vocab_size = 49408  # For CLIP's tokenizer
         text_model = TinyTransformerTextEncoder(vocab_size=vocab_size)
     else:

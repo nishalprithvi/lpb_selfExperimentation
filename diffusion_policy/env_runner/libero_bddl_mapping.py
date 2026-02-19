@@ -2,7 +2,7 @@ import os
 import glob
 
 current_path = os.getcwd()
-current_path = '/store/real/zhanyis/diffusion_policy/'
+current_path = os.getcwd()
 
 bddl_file_name_dict = {}
 

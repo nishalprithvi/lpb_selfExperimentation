@@ -40,6 +40,14 @@ def get_robomimic_model_file(env_name):
 
 class RobomimicAbsoluteActionConverter:
     def __init__(self, dataset_path, algo_name='bc'):
+        # FORCE FIX: Intercept cluster paths and redirect to local expert data
+        if dataset_path.startswith('/store') or not os.path.exists(dataset_path):
+            potential_path = "data/transport/data/expert_demonstration/transport_ph_demo_v141_20_perc.hdf5"
+            if os.path.exists(potential_path):
+                print(f"Redirecting config dataset path from {dataset_path} -> {potential_path}")
+                dataset_path = potential_path
+            else:
+                print(f"Warning: Could not find fallback path {potential_path}")
         # default BC config
         config = config_factory(algo_name=algo_name)
 

@@ -6,6 +6,7 @@ from tqdm import tqdm
 import zarr
 import os
 import shutil
+import hydra
 import copy
 import glob
 from filelock import FileLock
@@ -84,13 +85,17 @@ class LiberoReplayImageDataset(BaseImageDataset):
                             abs_action=abs_action,
                             rotation_transformer=rotation_transformer,
                             language_emb_model=language_emb_model,
-                            val_ratio=val_ratio,
                         )
                         print("Saving cache to disk.")
                         with zarr.ZipStore(cache_zarr_path) as zip_store:
                             replay_buffer.save_to_store(store=zip_store)
                     except Exception as e:
-                        shutil.rmtree(cache_zarr_path)
+                        print(f"Error creating cache: {e}")
+                        if os.path.exists(cache_zarr_path):
+                            if os.path.isdir(cache_zarr_path):
+                                shutil.rmtree(cache_zarr_path)
+                            else:
+                                os.remove(cache_zarr_path)
                         raise e
                 else:
                     print("Loading cached ReplayBuffer from Disk.")
@@ -107,7 +112,6 @@ class LiberoReplayImageDataset(BaseImageDataset):
                 abs_action=abs_action,
                 rotation_transformer=rotation_transformer,
                 language_emb_model=language_emb_model,
-                val_ratio=val_ratio,
             )
 
         rgb_keys = list()
@@ -314,7 +318,23 @@ def _convert_robomimic_to_replay(
     count = 0
 
     if language_emb_model == "clip":
-        tokenizer = AutoTokenizer.from_pretrained("openai/clip-vit-base-patch32", use_fast=False)
+        tokenizer_path = "openai/clip-vit-base-patch32"
+        # Handle path resolution robustly even if Hydra changes CWD
+        try:
+            cwd = hydra.utils.get_original_cwd()
+        except (ImportError, AttributeError, ValueError):
+            cwd = os.getcwd()
+            
+        local_path = os.path.join(cwd, "openai_clip_tokenizer")
+        if os.path.exists(local_path):
+            print(f"Using local tokenizer from {local_path}")
+            tokenizer_path = local_path
+        
+        try:
+             tokenizer = AutoTokenizer.from_pretrained(tokenizer_path, use_fast=False)
+        except Exception as e:
+             print(f"Failed to load tokenizer from {tokenizer_path}: {e}")
+             raise e
     else:
         raise NotImplementedError(f"Language model {language_emb_model} not implemented")
 
